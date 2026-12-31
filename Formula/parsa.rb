@@ -3,9 +3,10 @@ class Parsa < Formula
   homepage "https://github.com/AppThreat/atom-parsetools"
   version "2.0.12"
   license "MIT"
-  depends_on macos: :ventura
 
   on_macos do
+    depends_on macos: :ventura
+
     on_arm do
       url "https://github.com/AppThreat/atom-parsetools/releases/download/v#{version}/parsa-darwin-arm64"
       sha256 "e2b8f525ec5e47cefb4673efd04dc3d21f4fd9ef88a4fe4c8ee824cf656ec4eb"

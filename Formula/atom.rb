@@ -3,9 +3,10 @@ class Atom < Formula
   homepage "https://github.com/AppThreat/atom"
   version "4.0.16"
   license "MIT"
-  depends_on macos: :sequoia
 
   on_macos do
+    depends_on macos: :sequoia
+
     on_arm do
       url "https://github.com/AppThreat/atom/releases/download/v#{version}/atom-darwin-arm64"
       sha256 "55ebf19ca15b5603c4f4af6aade6a5a56280ae201b943d53a751d155984aa5a1"

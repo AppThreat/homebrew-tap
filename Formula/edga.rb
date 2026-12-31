@@ -3,9 +3,10 @@ class Edga < Formula
   homepage "https://github.com/AppThreat/edga"
   version "0.4.2"
   license "Apache-2.0"
-  depends_on macos: :ventura
 
   on_macos do
+    depends_on macos: :ventura
+
     on_arm do
       url "https://github.com/AppThreat/edga/releases/download/v#{version}/edga-darwin-arm64"
       sha256 "4704996eef63e8869edd4821e72e80bc4ef8d85f65edc7043cc052580d2f867b"
