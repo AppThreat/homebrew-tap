@@ -1,67 +1,51 @@
 # Updating formulas
 
-Each formula in this tap points at the pre-built binaries of one AppThreat project. A formula bump
-changes the `version` line and the `sha256` value of every platform block; the URLs derive from the
-version already. The general steps:
-
-1. Find the new release on the project's GitHub releases page and confirm it has binaries for the
-   platforms the formula covers.
-2. Set the new `version` at the top of the formula.
-3. Fill each `sha256` from the release's checksum sidecars, or compute it from the downloaded
-   binary with `shasum -a 256`. Never keep a hash from the previous version.
-4. Check the result before pushing:
+Each formula in this tap points at the pre-built binaries of one AppThreat project. The workflow
+`.github/workflows/update-formulas.yml` keeps them at the latest release. It runs every six hours, and
+can be started by hand or by a release workflow:
 
 ```bash
-brew audit --tap appthreat/tap
-brew test --tap appthreat/tap
+gh workflow run update-formulas.yml --repo AppThreat/homebrew-tap
 ```
 
-## Where the checksums come from
+A release workflow of another repository needs a token that may start workflows here, stored as
+`HOMEBREW_TAP_TOKEN`. The scheduled run needs no token, so a project gets its updates without any
+change to its own workflows.
 
-| Formula | Release assets | Checksum source |
-| --- | --- | --- |
-| `atom` | `atom-<platform>` plus `.sha512` sidecars | compute `shasum -a 256` of each binary, the sidecars are SHA-512 |
-| `parsa` | `parsa-<platform>` plus `.sha256` sidecars | the matching `.sha256` asset |
-| `edga` | `edga-<platform>` plus `.sha256` sidecars | the matching `.sha256` asset |
-| `chennai` | `chennai-<platform>.tar.gz` plus `.sha256` sidecars | the matching `.sha256` asset |
-| `ruby-ast-gen` | `ruby_ast_gen-<version>-<platform>` plus `SHA256SUMS` | `SHA256SUMS` or the per-file `.sha256` assets |
+## What an update does
 
-The `ruby-ast-gen` formula uses `sha256 :no_check` in its four platform blocks until the v2.1.0
-release is published; the first update of that formula must replace all four with real values from
-`SHA256SUMS`.
+`scripts/update_formulas.py` reads the project from the `homepage` of each formula and asks GitHub for
+its latest release. It sets the `version` and the `sha256` of every `url`. The checksum is the one
+GitHub computed when the file was uploaded, and when the release has a `.sha256` file for it, the two
+have to agree. The workflow then installs and tests each changed formula on macOS (Apple Silicon) and
+on Linux (x86_64 and arm64), and pushes one commit for each formula that passes on all three.
 
-## Automated updates from a release workflow
+A formula stays as it is while a release is less than a day old and still lacks a file, and when the
+latest release is older than the version in the formula. The run fails, after it has updated the other
+formulas, when a formula needs a person:
 
-The Chennai release workflow keeps its formula current by checking out this repository, rewriting
-the version and hashes with `sed`, and pushing a one-line commit. The job needs a personal access
-token with `repo` scope stored as `HOMEBREW_TAP_TOKEN` in the tool repository.
+- A release that is a day old lacks a file that the formula names. If the project no longer builds for
+  that platform, remove its block from the formula and from the table in the README.
+- A file was replaced after its release, so its checksum changed under the same version. Find out why
+  before accepting the new checksum.
+- The checksum in a `.sha256` file differs from that of the binary.
 
-The pattern, adapted for a tool that publishes `.sha256` sidecars:
+## Running it locally
 
-```yaml
-update-homebrew:
-  runs-on: ubuntu-24.04
-  if: startsWith(github.ref, 'refs/tags/')
-  steps:
-    - uses: actions/checkout@v4
-      with:
-        repository: appthreat/homebrew-tap
-        token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-    - run: |
-        VERSION="${GITHUB_REF_NAME#v}"
-        sed -i "s/  version \".*\"/  version \"${VERSION}\"/" Formula/parsa.rb
-        for arch in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64; do
-          sha=$(curl -sL "https://github.com/AppThreat/atom-parsetools/releases/download/${GITHUB_REF_NAME}/parsa-${arch}.sha256" | cut -d' ' -f1)
-          sed -i "/url.*parsa-${arch}/{n;s/sha256 \".*\"/sha256 \"${sha}\"/;}" Formula/parsa.rb
-        done
-        git config user.name "AppThreat Bot"
-        git config user.email "bot@appthreat.com"
-        git add Formula/parsa.rb
-        git commit -m "parsa ${GITHUB_REF_NAME}"
-        git push
+```bash
+python3 scripts/update_formulas.py --check    # say what would change
+python3 scripts/update_formulas.py parsa      # update one formula
+python3 -m unittest discover -s scripts
 ```
 
-For `atom`, download each binary in the job and run `sha256sum` on it, because its releases carry
-SHA-512 sidecars rather than SHA-256. For `ruby-ast-gen`, the release publishes a `SHA256SUMS`
-manifest plus per-file `.sha256` assets; the update job should also replace any `sha256 :no_check`
-placeholders.
+Set `GITHUB_TOKEN` if GitHub limits the requests.
+
+## Adding a formula
+
+Add `Formula/<name>.rb` with a `homepage` on GitHub, a `version` line, and for each platform a `url`
+with its `sha256` in the next line. The url has to contain `#{version}` in place of the version. The
+script fills in the checksums, so any 64 hexadecimal digits do for a version older than the latest
+release. Then add the formula to the tables in the README.
+
+`ruby-ast-gen` has `sha256 :no_check` until release 2.1.0 of ruby_ast_gen exists. The first update
+after that release puts the real checksums in.

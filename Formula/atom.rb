@@ -1,25 +1,25 @@
 class Atom < Formula
   desc "Standalone tool for the atom intermediate representation, powered by chen"
   homepage "https://github.com/AppThreat/atom"
-  version "4.0.0"
+  version "4.0.16"
   license "MIT"
   depends_on macos: :sequoia
 
   on_macos do
     on_arm do
       url "https://github.com/AppThreat/atom/releases/download/v#{version}/atom-darwin-arm64"
-      sha256 "e9945e59d2f70ab59914b4859c2efc58606028e5a9bf948294cb6d4d7353b517"
+      sha256 "55ebf19ca15b5603c4f4af6aade6a5a56280ae201b943d53a751d155984aa5a1"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/AppThreat/atom/releases/download/v#{version}/atom-arm64"
-      sha256 "4aeecd380e848d29cb5faf2d304827d17e601a6a53c05f8faea49965f053dc60"
+      sha256 "a2f8182a7f36420b772a5dd893fbf11785a1dcb3bfc7aeb284a68fbaf0224207"
     end
     on_intel do
       url "https://github.com/AppThreat/atom/releases/download/v#{version}/atom-amd64"
-      sha256 "d6ab40fc98bd11c8c685e129175f89cbaa4461dfb475af67f79200cb4996e2e9"
+      sha256 "9fc4d4ba2dd619a619dace28adce9fd6fda46eac6520e8c77e28dc2dcd84669f"
     end
   end
 

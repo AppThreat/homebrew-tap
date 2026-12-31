@@ -1,0 +1,140 @@
+name: update-formulas
+# Brings every formula to the latest release of its project (scripts/update_formulas.py). It looks for
+# releases every six hours, and a release workflow can start it with
+#   gh workflow run update-formulas.yml --repo AppThreat/homebrew-tap
+# The changed formulas are installed and tested on macOS and Linux, and those that pass on every
+# system are pushed to main.
+on:
+  schedule:
+  - cron: "17 */6 * * *"
+  workflow_dispatch:
+  pull_request:
+    branches: [ "main" ]
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      problems: ${{ steps.update.outputs.problems }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        persist-credentials: false
+    - run: python3 -m unittest discover -s scripts
+    - name: update the formulas
+      id: update
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: python3 scripts/update_formulas.py
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: formulas
+        path: Formula
+
+  test:
+    needs: update
+    # A pull request can change a formula by hand, so all of them are tested then.
+    if: needs.update.outputs.changed != '' || github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    permissions: {}
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        name: formulas
+        path: formulas/Formula
+    - name: install and test
+      env:
+        CHANGED: ${{ needs.update.outputs.changed }}
+      run: |
+        failed=""
+        PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:$PATH"
+        git -C formulas init --quiet
+        git -C formulas add Formula
+        git -C formulas -c user.name=ci -c user.email=ci@localhost commit --quiet --message formulas
+        brew tap appthreat/tap "$PWD/formulas"
+        # ruby-ast-gen has no checksums until ruby_ast_gen 2.1.0 is released.
+        for name in ${CHANGED:-$(cd formulas/Formula && grep -L no_check ./*.rb | xargs -n1 basename -s .rb)}; do
+          echo "::group::$name"
+          if brew install "appthreat/tap/$name" && brew test "appthreat/tap/$name"; then
+            echo "$name" >> passed
+          else
+            failed="$failed $name"
+          fi
+          echo "::endgroup::"
+        done
+        if [ -n "$failed" ]; then
+          echo "::error::Failed:$failed"
+          exit 1
+        fi
+    - if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: passed-${{ matrix.os }}
+        path: passed
+        if-no-files-found: ignore
+
+  push:
+    needs: [update, test]
+    # One formula that fails its test does not hold back the others.
+    if: >-
+      ${{ !cancelled() && needs.update.outputs.changed != ''
+      && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        name: formulas
+        path: ${{ runner.temp }}/formulas
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        pattern: passed-*
+        path: ${{ runner.temp }}/passed
+    - name: commit and push
+      env:
+        CHANGED: ${{ needs.update.outputs.changed }}
+        FORMULAS: ${{ runner.temp }}/formulas
+        PASSED: ${{ runner.temp }}/passed
+      run: |
+        git config user.name "AppThreat Bot"
+        git config user.email "bot@appthreat.com"
+        mkdir -p "$PASSED"
+        for name in $CHANGED; do
+          systems=$(grep -rxF -- "$name" "$PASSED" | wc -l)
+          if [ "$systems" -ne 3 ]; then
+            echo "::warning::$name passed on $systems of 3 systems and is not updated"
+            continue
+          fi
+          cp "$FORMULAS/$name.rb" "Formula/$name.rb"
+          git add "Formula/$name.rb"
+          # Another job may have pushed the same change already.
+          git diff --cached --quiet && continue
+          version=$(sed -n 's/^  version "\(.*\)"$/\1/p' "Formula/$name.rb")
+          git commit --quiet --message "$name v$version"
+        done
+        git push
+
+  # The other formulas are up to date by now, so the run can fail for those that need a person.
+  report:
+    needs: [update, push]
+    if: ${{ !cancelled() && needs.update.outputs.problems != '' && needs.update.outputs.problems != '0' }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+    - run: |
+        echo "::error::Some formulas could not be updated, see the job update"
+        exit 1
