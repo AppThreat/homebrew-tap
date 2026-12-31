@@ -1,0 +1,34 @@
+Formula/edga.rb
+  s_3c0da6deeee34e::t_e45dce80638300 4,11,18,22
+scripts/update_formulas.py
+  s_3c0da6deeee34e::t_e45dce80638300 1-139
+Formula/parsa.rb
+  s_3c0da6deeee34e::t_e45dce80638300 4,11,18,22,27
+scripts/test_update_formulas.py
+  s_3c0da6deeee34e::t_e45dce80638300 1-86
+docs/updating-formulas.md
+  s_3c0da6deeee34e::t_e98e386bce7608 3-5,8,11-13,15,17-21,23-25,27-31,33,35-38,41-51
+README.md
+  s_3c0da6deeee34e::t_e98e386bce7608 32,41,67-70,76-77
+Formula/atom.rb
+  s_3c0da6deeee34e::t_e45dce80638300 4,11,18,22
+.github/workflows/update-formulas.yml
+  s_3c0da6deeee34e::t_e98e386bce7608 5-121
+  s_3c0da6deeee34e::t_9b71bceaf9ee61 1-4,122-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f596ba8267bfd87b71aa34f406d6a999c0ece180",
+  "prompts": {},
+  "sessions": {
+    "s_3c0da6deeee34e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb1cdef2-917a-40e2-9038-9305392fa1f6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
