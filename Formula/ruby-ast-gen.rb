@@ -3,9 +3,10 @@ class RubyAstGen < Formula
   homepage "https://github.com/AppThreat/ruby_ast_gen"
   version "2.1.0"
   license "Apache-2.0"
-  depends_on macos: :sonoma
 
   on_macos do
+    depends_on macos: :sonoma
+
     on_arm do
       url "https://github.com/AppThreat/ruby_ast_gen/releases/download/v#{version}/ruby_ast_gen-#{version}-macos-arm64"
       sha256 :no_check # replace with the value from the release SHA256SUMS once v2.1.0 is published

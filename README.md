@@ -29,7 +29,7 @@ Replace `<formula>` with one of the tools below, for example `brew install parsa
 | Formula | macOS (Apple Silicon) | macOS (Intel) | Linux (x86_64) | Linux (arm64) |
 | --- | --- | --- | --- | --- |
 | `atom` | yes (macOS 15+) | no | yes | yes |
-| `parsa` | yes (macOS 13+) | yes (macOS 13+) | yes | yes |
+| `parsa` | yes (macOS 13+) | no | yes | yes |
 | `edga` | yes (macOS 13+) | no | yes | yes |
 | `chennai` | yes | no | yes | yes |
 | `ruby-ast-gen` | yes (macOS 14+) | yes (macOS 14+) | yes (glibc 2.31+) | yes (glibc 2.31+) |
@@ -38,7 +38,7 @@ The Linux formulas use the glibc binaries, which is what Homebrew on Linux runs 
 Alpine or another musl system, download the `linuxmusl` (edga) or `linux-musl` (ruby-ast-gen)
 binaries from the releases pages instead; the parsa Linux binaries are static and work on both.
 
-On Intel Macs, `atom`, `edga` and `chennai` have no native binary: use the
+On Intel Macs, `atom`, `parsa`, `edga` and `chennai` have no native binary: use the
 [npm packages](https://www.npmjs.com/package/@appthreat/atom) or the container images published on
 ghcr.io.
 
@@ -64,20 +64,14 @@ into `$TMPDIR`; both directories must be writable and allow executing files.
 
 ## Updating
 
-The `chennai` formula is updated automatically by the Chennai release workflow. The other formulas
-are bumped by hand from each project's GitHub release until the same automation is added there:
+The formulas follow the GitHub releases of their projects. The
+[update-formulas](.github/workflows/update-formulas.yml) workflow looks for new releases every six
+hours, installs and tests the changed formulas on macOS and Linux, and pushes those that pass. To
+get a new version on your machine:
 
 ```bash
 brew update && brew upgrade <formula>
 ```
 
-To add or refresh a formula by hand, set the new `version`, update each `url` platform block, and
-fill the `sha256` values from the release's `.sha256` sidecar files (atom ships `.sha512` sidecars;
-run `shasum -a 256` on the downloaded binaries). The `ruby-ast-gen` formula currently uses
-`sha256 :no_check` for its four platform blocks: replace those with the values from the release's
-`SHA256SUMS` once v2.1.0 is published. Check the result with:
-
-```bash
-brew audit --tap appthreat/tap
-brew test --tap appthreat/tap
-```
+[docs/updating-formulas.md](docs/updating-formulas.md) describes the workflow, how to run it by hand
+and how to add a formula.
