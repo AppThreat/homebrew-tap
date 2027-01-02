@@ -1,7 +1,7 @@
 class Parsa < Formula
   desc "Standalone parsers that complement the atom project"
   homepage "https://github.com/AppThreat/atom-parsetools"
-  version "2.1.0"
+  version "2.1.1"
   license "MIT"
 
   on_macos do
@@ -9,18 +9,18 @@ class Parsa < Formula
 
     on_arm do
       url "https://github.com/AppThreat/atom-parsetools/releases/download/v#{version}/parsa-darwin-arm64"
-      sha256 "7c53b8e77fabb53da951962975b9699bcfff2c59ea71bd22fe46f57c5ae7c37b"
+      sha256 "a01944d16f645d57a1443ba174e6a214b2503a1f282b903b54907faa2a267aa9"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/AppThreat/atom-parsetools/releases/download/v#{version}/parsa-linux-arm64"
-      sha256 "72a3188d7d40e2f11a273a3454b09162f8bda4562fdd3aebf065c3fd36122935"
+      sha256 "8d542969595b212656caff73a8c64ba0f5df463a8010c8bdc1665df515614e8c"
     end
     on_intel do
       url "https://github.com/AppThreat/atom-parsetools/releases/download/v#{version}/parsa-linux-amd64"
-      sha256 "12d427c7bd7be2b6fca91ebfe580d443e656bb60beba14a02a9d73fc1c948edf"
+      sha256 "5b5dbc239abe93b0ddaae7b72a082bf538c1471cc922bf14205634dd2853418c"
     end
   end
 
